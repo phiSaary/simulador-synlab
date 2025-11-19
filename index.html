@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador SYNLAB - Evaluación ACCE & Clínica</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f2f4f7;
+        margin: 0;
+        padding: 0;
+        color: #333;
+        text-align: center;
+    }
+
+    #container {
+        max-width: 900px;
+        margin: auto;
+        margin-top: 40px;
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0px 4px 15px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+        color: #0055a5;
+        margin-bottom: 10px;
+    }
+
+    .btn {
+        background: #0055a5;
+        color: white;
+        padding: 14px 22px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        margin-top: 20px;
+        font-size: 16px;
+    }
+
+    .btn:hover {
+        background: #003f78;
+    }
+
+    .option-btn {
+        width: 100%;
+        text-align: left;
+        margin: 10px 0;
+        padding: 14px;
+        border: 1px solid #ccc;
+        background: #f8f8f8;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .option-btn:hover {
+        background: #e9eef6;
+    }
+
+    #scenarioBox {
+        margin-top: 20px;
+        text-align: left;
+        background: #f7faff;
+        border-left: 5px solid #0055a5;
+        padding: 20px;
+        border-radius: 8px;
+    }
+
+    #finalScreen {
+        display: none;
+    }
+
+    #downloadArea {
+        display: none;
+        margin-top: 20px;
+    }
+
+    #downloadBtn {
+        background: #228B22;
+        color: white;
+        padding: 12px 20px;
+        border-radius: 7px;
+        cursor: pointer;
+    }
+
+</style>
+</head>
+
+<body>
+
+<div id="container">
+    <h1>Simulador SYNLAB</h1>
+    <h3>Evaluación de Competencias ACCE + Indicadores Clínicos</h3>
+
+    <div id="introScreen">
+        <p>Bienvenido/a. A continuación iniciarás un simulador de escenarios tipo juego que evaluará tu toma de decisiones, competencias ACCE, indicadores clínicos y ajuste al rol operativo.</p>
+        <button class="btn" onclick="startGame()">Iniciar Simulación</button>
+    </div>
+
+    <div id="gameScreen" style="display:none;">
+        <h2 id="missionTitle"></h2>
+        <div id="scenarioBox"></div>
+        <div id="optionsBox"></div>
+    </div>
+
+    <div id="finalScreen">
+        <h2>¡Gracias por participar!</h2>
+        <p>Tu simulación ha finalizado.</p>
+
+        <button class="btn" onclick="showDownload()">Continuar</button>
+
+        <div id="downloadArea">
+            <p>Ingresa la contraseña para descargar el resultado:</p>
+            <input type="password" id="pass" placeholder="Contraseña">
+            <br><br>
+            <button id="downloadBtn" onclick="validatePassword()">Descargar Reporte</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/* ======================
+   VARIABLES GLOBALES
+   ====================== */
+
+let currentMission = 0;
+let responses = [];
+
+function startGame() {
+    document.getElementById("introScreen").style.display = "none";
+    document.getElementById("gameScreen").style.display = "block";
+    loadMission();
+}
+/* ======================
+   MISIONES Y ESCENARIOS
+   ====================== */
+
+const missions = [
+
+/* ============================================================
+   🍃 ESCENARIOS CLÍNICOS: ANSIEDAD – DEPRESIÓN – DESERCIÓN
+   ============================================================ */
+
+{
+    title: "Escenario Emocional 1",
+    text: "Antes de iniciar tu jornada, sientes una mezcla de cansancio y presión. Un compañero te comenta que hoy habrá más flujo de pacientes de lo normal.",
+    dimension: "Clínico",
+    category: "Ansiedad",
+    options: [
+        {
+            text: "Respiras profundo, organizas tu mesa y decides empezar con calma.",
+            score: { anxiety: 0, depression: 0, desertion: 0 },
+            branch: null
+        },
+        {
+            text: "Te pones irritable y empiezas acelerado, sin planear nada.",
+            score: { anxiety: 2, depression: 0, desertion: 1 },
+            branch: null
+        },
+        {
+            text: "Piensas que no lograrás con todo y que ojalá pudieras pedir incapacidad.",
+            score: { anxiety: 2, depression: 2, desertion: 2 },
+            branch: null
+        }
+    ]
+},
+
+{
+    title: "Escenario Emocional 2",
+    text: "Al llegar un paciente difícil, éste te habla mal e insinúa que eres lento.",
+    dimension: "Clínico",
+    category: "Manejo del Estrés",
+    options: [
+        {
+            text: "Respiras, mantienes la calma y explicas el proceso.",
+            score: { anxiety: 0, depression: 0, desertion: 0 },
+            branch: null
+        },
+        {
+            text: "Te bloqueas internamente y sientes ganas de llorar.",
+            score: { anxiety: 2, depression: 1, desertion: 1 },
+            branch: null
+        },
+        {
+            text: "Piensas que este trabajo no vale la pena y que deberías renunciar.",
+            score: { anxiety: 1, depression: 2, desertion: 2 },
+            branch: null
+        }
+    ]
+},
+
+{
+    title: "Escenario Emocional 3",
+    text: "Un error pequeño te obliga a repetir una muestra.",
+    dimension: "Clínico",
+    category: "Tolerancia al Error",
+    options: [
+        {
+            text: "Aceptas el error y corriges el proceso explicando al paciente.",
+            score: { anxiety: 0, depression: 0, desertion: 0 },
+            branch: null
+        },
+        {
+            text: "Te culpas y piensas que siempre arruinas las cosas.",
+            score: { anxiety: 1, depression: 2, desertion: 1 },
+            branch: null
+        },
+        {
+            text: "Te molestas, culpas al sistema y dices que nada funciona.",
+            score: { anxiety: 1, depression: 1, desertion: 2 },
+            branch: null
+        }
+    ]
+},
+
+/* ============================================================
+   🟩 ACCE — A: ÁGIL
+   ============================================================ */
+
+{
+    title: "Misión Ágil 1",
+    text: "El sistema se cae mientras un paciente apurado exige ser atendido ya mismo.",
+    dimension: "ACCE",
+    category: "Ágil",
+    options: [
+        {
+            text: "Usas formatos manuales para avanzar sin perder trazabilidad.",
+            acc: { agile: 2, connect: 0, communicate: 0, execute: 1 },
+            branch: "agilA"
+        },
+        {
+            text: "Explicas la situación y buscas apoyo de un compañero.",
+            acc: { agile: 3, connect: 2, communicate: 2, execute: 3 },
+            branch: "agilB"
+        },
+        {
+            text: "Le dices que espere hasta que el sistema vuelva.",
+            acc: { agile: 0, connect: 0, communicate: 0, execute: 1 },
+            branch: "agilC"
+        }
+    ]
+},
+
+{
+    title: "Misión Ágil 2",
+    text: "Llega un paciente con venas de difícil acceso.",
+    dimension: "ACCE",
+    category: "Ágil",
+    options: [
+        {
+            text: "Aplicas una técnica rápida para ir más rápido, aunque sea más invasiva.",
+            acc: { agile: 1, connect: 0, communicate: 0, execute: 1 },
+            branch: null
+        },
+        {
+            text: "Evalúas al paciente, explicas opciones y decides la más segura.",
+            acc: { agile: 3, connect: 1, communicate: 2, execute: 3 },
+            branch: null
+        },
+        {
+            text: "Llamas a un compañero sin evaluar la situación tú primero.",
+            acc: { agile: 1, connect: 2, communicate: 0, execute: 1 },
+            branch: null
+        }
+    ]
+},
+
+/* ============================================================
+   🟦 ACCE — CONECTAR
+   ============================================================ */
+
+{
+    title: "Misión Conectar 1",
+    text: "Un médico llega molesto por retrasos en el envío de muestras.",
+    dimension: "ACCE",
+    category: "Conectar",
+    options: [
+        {
+            text: "Evas tu emoción y hablas solo lo mínimo.",
+            acc: { agile: 0, connect: 0, communicate: 0, execute: 0 },
+            branch: null
+        },
+        {
+            text: "Explicas con calma lo ocurrido y propones mejoras en el flujo.",
+            acc: { agile: 1, connect: 3, communicate: 2, execute: 2 },
+            branch: null
+        },
+        {
+            text: "Le dices que no es tu responsabilidad.",
+            acc: { agile: 0, connect: 0, communicate: 0, execute: 0 },
+            branch: null
+        }
+    ]
+},
+
+{
+    title: "Misión Conectar 2",
+    text: "Un compañero nuevo tiene dificultad con el etiquetado.",
+    dimension: "ACCE",
+    category: "Conectar",
+    options: [
+        {
+            text: "Le dices que practique más.",
+            acc: { agile: 0, connect: 0, communicate: 0, execute: 1 },
+            branch: null
+        },
+        {
+            text: "Le enseñas un truco útil y practican juntos dos muestras.",
+            acc: { agile: 1, connect: 3, communicate: 1, execute: 2 },
+            branch: null
+        },
+        {
+            text: "Llamas al supervisor para que lo capacite.",
+            acc: { agile: 0, connect: 1, communicate: 0, execute: 0 },
+            branch: null
+        }
+    ]
+},
+
+/* ============================================================
+   🟧 ACCE — COMUNICAR
+   ============================================================ */
+
+{
+    title: "Misión Comunicar 1",
+    text: "Un paciente pregunta por qué debe repetir una muestra.",
+    dimension: "ACCE",
+    category: "Comunicar",
+    options: [
+        {
+            text: "Le explicas que solo cumples órdenes.",
+            acc: { agile: 0, connect: 0, communicate: 0, execute: 0 },
+            branch: null
+        },
+        {
+            text: "Le explicas con calma la razón clínica y das tranquilidad.",
+            acc: { agile: 1, connect: 1, communicate: 3, execute: 2 },
+            branch: null
+        },
+        {
+            text: "Das una explicación técnica muy larga.",
+            acc: { agile: 0, connect: 1, communicate: 1, execute: 1 },
+            branch: null
+        }
+    ]
+},
+
+{
+    title: "Misión Comunicar 2",
+    text: "Tu coordinadora te pregunta cómo te sientes en el equipo.",
+    dimension: "ACCE",
+    category: "Comunicar",
+    options: [
+        {
+            text: "Dices 'todo está bien' aunque no sea cierto.",
+            acc: { agile: 0, connect: 0, communicate: 0, execute: 1 },
+            branch: null
+        },
+        {
+            text: "Expresas lo positivo y mencionas un punto a mejorar.",
+            acc: { agile: 1, connect: 1, communicate: 3, execute: 1 },
+            branch: null
+        },
+        {
+            text: "Te quejas sin aportar soluciones.",
+            acc: { agile: 0, connect: 0, communicate: 0, execute: 0 },
+            branch: null
+        }
+    ]
+},
+
+/* ============================================================
+   🟥 ACCE — EJECUTAR
+   ============================================================ */
+
+{
+    title: "Misión Ejecutar 1",
+    text: "Tienes 7 pacientes esperando y te piden preparar una caja urgente.",
+    dimension: "ACCE",
+    category: "Ejecutar",
+    options: [
+        {
+            text: "Haces lo primero que te pidieron sin priorizar.",
+            acc: { agile: 1, connect: 0, communicate: 0, execute: 0 },
+            branch: null
+        },
+        {
+            text: "Evalúas prioridades y comunicas tu orden de acción.",
+            acc: { agile: 2, connect: 0, communicate: 1, execute: 3 },
+            branch: null
+        },
+        {
+            text: "Dejas todo y haces la caja para evitar conflicto.",
+            acc: { agile: 1, connect: 0, communicate: 0, execute: 1 },
+            branch: null
+        }
+    ]
+},
+
+{
+    title: "Misión Ejecutar 2",
+    text: "Prometiste entregar un reporte al final del turno.",
+    dimension: "ACCE",
+    category: "Ejecutar",
+    options: [
+        {
+            text: "Lo dejas para mañana.",
+            acc: { agile: 0, connect: 0, communicate: 0, execute: 0 },
+            branch: null
+        },
+        {
+            text: "Avisas que necesitas 10 minutos y lo entregas.",
+            acc: { agile: 0, connect: 0, communicate: 1, execute: 3 },
+            branch: null
+        },
+        {
+            text: "Lo entregas incompleto para cumplir el tiempo.",
+            acc: { agile: 1, connect: 0, communicate: 0, execute: 1 },
+            branch: null
+        }
+    ]
+}
+
+]; // FIN MISIONS
+/* ======================
+   VARIABLES DE PUNTAJE
+   ====================== */
+
+let clinicalScores = {
+    anxiety: 0,
+    depression: 0,
+    desertion: 0
+};
+
+let acceScores = {
+    agile: 0,
+    connect: 0,
+    communicate: 0,
+    execute: 0
+};
+
+let missionStartTime = null;
+
+
+/* ======================
+   CARGAR UNA MISIÓN
+   ====================== */
+
+function loadMission() {
+    if (currentMission >= missions.length) {
+        endSimulation();
+        return;
+    }
+
+    const mission = missions[currentMission];
+
+    missionStartTime = Date.now();
+
+    document.getElementById("missionTitle").innerText = mission.title;
+    document.getElementById("scenarioBox").innerHTML = `<p>${mission.text}</p>`;
+
+    let optionsHTML = "";
+    mission.options.forEach((opt, index) => {
+        optionsHTML += `
+            <button class="option-btn" onclick="selectOption(${index})">
+                ${opt.text}
+            </button>
+        `;
+    });
+
+    document.getElementById("optionsBox").innerHTML = optionsHTML;
+}
+
+
+/* ======================
+   REGISTRAR RESPUESTA
+   ====================== */
+
+function selectOption(index) {
+    const mission = missions[currentMission];
+    const option = mission.options[index];
+
+    const timeTaken = Date.now() - missionStartTime;
+
+    // Guardar indicadores clínicos
+    if (option.score) {
+        clinicalScores.anxiety += option.score.anxiety;
+        clinicalScores.depression += option.score.depression;
+        clinicalScores.desertion += option.score.desertion;
+    }
+
+    // Guardar competencias ACCE
+    if (option.acc) {
+        acceScores.agile += option.acc.agile;
+        acceScores.connect += option.acc.connect;
+        acceScores.communicate += option.acc.communicate;
+        acceScores.execute += option.acc.execute;
+    }
+
+    // Registrar en responses
+    responses.push({
+        participant_id: "Candidato_" + Date.now(),
+        date_time: new Date().toLocaleString(),
+        mission_number: currentMission + 1,
+        scenario_title: mission.title,
+        category: mission.category || "",
+        dimension: mission.dimension || "",
+        choice: option.text,
+        correct: option.correct ?? "", 
+        response_time_ms: timeTaken
+    });
+
+    // Avanzar de misión
+    currentMission++;
+    loadMission();
+}
+
+
+/* ======================
+   FINALIZAR SIMULACIÓN
+   ====================== */
+
+function endSimulation() {
+    document.getElementById("gameScreen").style.display = "none";
+    document.getElementById("finalScreen").style.display = "block";
+
+    enviarResultadosAlServidor(); // envío automático al Google Sheet
+}
+
+
+/* ======================
+   MOSTRAR ÁREA DE DESCARGA
+   ====================== */
+
+function showDownload() {
+    document.getElementById("downloadArea").style.display = "block";
+}
+/* ================================
+   VALIDAR CONTRASEÑA PARA DESCARGA
+   ================================ */
+
+function validatePassword() {
+    const pass = document.getElementById("pass").value;
+
+    if (pass === "SYNLAB") {
+        downloadCSV();
+    } else {
+        alert("Contraseña incorrecta");
+    }
+}
+
+
+/* ================================
+   GENERAR INFORME FINAL
+   ================================ */
+
+function generarObservacionFinal() {
+
+    let texto = "RESULTADO Y OBSERVACIÓN GENERAL:\n\n";
+
+    /* =====================
+       INTERPRETACIÓN CLÍNICA
+       ===================== */
+
+    texto += "📌 INDICADORES CLÍNICOS\n";
+
+    if (clinicalScores.anxiety <= 2) {
+        texto += "- Ansiedad: Baja. La persona muestra estabilidad emocional, afrontamiento adecuado y regulaciones sanas.\n";
+    } else if (clinicalScores.anxiety <= 5) {
+        texto += "- Ansiedad: Media. La persona tiene señales de tensión moderada, pero manejable. Puede requerir acompañamiento leve.\n";
+    } else {
+        texto += "- Ansiedad: Alta. Puede tener dificultades reales de gestión emocional bajo presión. Riesgo potencial en jornadas demandantes.\n";
+    }
+
+    if (clinicalScores.depression <= 2) {
+        texto += "- Depresión: Baja. Refleja energía emocional estable.\n";
+    } else if (clinicalScores.depression <= 5) {
+        texto += "- Depresión: Media. Señales de autocrítica elevada o sentimientos de desánimo bajo estrés.\n";
+    } else {
+        texto += "- Depresión: Alta. Podría haber riesgo emocional significativo que afecte desempeño.\n";
+    }
+
+    if (clinicalScores.desertion <= 2) {
+        texto += "- Deserción: Baja. Alta permanencia esperada.\n\n";
+    } else if (clinicalScores.desertion <= 5) {
+        texto += "- Deserción: Media. Posible cansancio o frustración ante presión.\n\n";
+    } else {
+        texto += "- Deserción: Alta. Riesgo de rotación temprana. Atención especial.\n\n";
+    }
+
+
+    /* =====================
+       INTERPRETACIÓN ACCE
+       ===================== */
+
+    texto += "📌 COMPETENCIAS ACCE\n";
+
+    function interpretar(valor, nombre) {
+        if (valor <= 3) return `- ${nombre}: Bajo. El candidato muestra poco ajuste a esta competencia.\n`;
+        if (valor <= 6) return `- ${nombre}: Medio. Ajuste aceptable, pero con brechas claras.\n`;
+        return `- ${nombre}: Alto. Ajuste sólido y consistente con el rol.\n`;
+    }
+
+    texto += interpretar(acceScores.agile, "Ágil");
+    texto += interpretar(acceScores.connect, "Conectar");
+    texto += interpretar(acceScores.communicate, "Comunicar");
+    texto += interpretar(acceScores.execute, "Ejecutar");
+
+
+    /* =====================
+       CONCLUSIÓN
+       ===================== */
+
+    texto += "\n📌 CONCLUSIÓN GENERAL\n";
+
+    const totalClinico = clinicalScores.anxiety + clinicalScores.depression + clinicalScores.desertion;
+    const totalACCE = acceScores.agile + acceScores.connect + acceScores.communicate + acceScores.execute;
+
+    if (totalClinico <= 4 && totalACCE >= 10) {
+        texto += "El candidato muestra un perfil emocional estable, buena adaptación a presión y alto ajuste a las competencias del rol operativo. Perfil recomendado.\n";
+    } 
+    else if (totalClinico <= 7 && totalACCE >= 7) {
+        texto += "El candidato tiene un ajuste adecuado, con señales moderadas de cansancio emocional o áreas ACCE para fortalecer. Recomendado con observaciones.\n";
+    }
+    else {
+        texto += "Se observan señales clínicas relevantes o un ajuste insuficiente en competencias clave del modelo ACCE. Perfil en observación o no recomendado según riesgo.\n";
+    }
+
+    return texto;
+}
+
+
+/* ================================
+   GENERAR CSV CON BOM UTF-8
+   ================================ */
+
+function downloadCSV() {
+    let csv = "\uFEFF";  // BOM UTF-8
+
+    csv += "participant_id,date_time,mission_number,scenario_title,category,dimension,choice,correct,response_time_ms\n";
+
+    responses.forEach(r => {
+        csv += `${r.participant_id},${r.date_time},${r.mission_number},${r.scenario_title},${r.category},${r.dimension},${r.choice},${r.correct},${r.response_time_ms}\n`;
+    });
+
+    csv += "\n\n";
+    csv += generarObservacionFinal();
+
+
+    // Descargar archivo
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "reporte_resultados_SYNLAB.csv";
+    link.click();
+}
+/* ============================================================
+    ENVÍO AUTOMÁTICO A GOOGLE SHEETS
+   ============================================================ */
+
+function enviarResultadosAlServidor() {
+
+    // La URL que tú generaste desde Apps Script:
+    const endpoint =
+        "https://script.google.com/macros/s/AKfycbyH72yHREb0p4tBH7_eUKzowhOfuEnij1i1kXEctgx6aavVgz4fMPHHrulKB6Ar_3Yr/exec";
+
+    fetch(endpoint, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify(responses)
+    })
+        .then(() => console.log("✔ Resultados enviados al Google Sheet"))
+        .catch((err) => console.error("Error enviando resultados:", err));
+}
+
+
+/* ============================================================
+    FIN DEL SCRIPT Y DEL DOCUMENTO
+   ============================================================ */
+
+</script>
+
+</body>
+</html>
